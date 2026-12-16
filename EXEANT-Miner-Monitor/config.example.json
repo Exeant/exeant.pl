@@ -1,0 +1,22 @@
+{
+  "poll_seconds": 5,
+  "retention_days": 7,
+  "power_price_pln_kwh": 1.15,
+  "alert_hash_drop_pct": 20,
+  "alert_asic_c": 75,
+  "alert_vrm_c": 85,
+  "telegram_bot_token": "",
+  "telegram_chat_id": "",
+  "miners": [
+    {
+      "name": "BITAXE GAMMA 602",
+      "ip": "192.168.1.119",
+      "enabled": true
+    },
+    {
+      "name": "LUCKYAXE B101",
+      "ip": "192.168.1.160",
+      "enabled": true
+    }
+  ]
+}
