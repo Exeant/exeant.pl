@@ -8,7 +8,7 @@ CFG_FILE = ROOT / "config.json"
 DB_FILE = ROOT / "miner_history.sqlite3"
 DEFAULT = {
   "poll_seconds": 5, "retention_days": 7, "power_price_pln_kwh": 1.15,
-  "alert_hash_drop_pct": 20, "alert_asic_c": 75, "alert_vrm_c": 85,
+  "alert_hash_drop_pct": 20, "alert_asic_c": 75, "alert_vrm_c": 85, "esp32_ip": "",
   "telegram_bot_token": "", "telegram_chat_id": "",
   "miners": [
     {"name":"BITAXE GAMMA 602","ip":"192.168.1.119","enabled":True},
@@ -104,7 +104,7 @@ class Handler(BaseHTTPRequestHandler):
         if p.path=="/api/config":
             c=load_cfg(); c["telegram_bot_token"]="configured" if c.get("telegram_bot_token") else ""
             return self.send(200,c)
-        if p.path=="/export.csv":
+        if p.path=="/config-backup.json":\n            return self.send(200,json.dumps(load_cfg(),ensure_ascii=False,indent=2),"application/json; charset=utf-8")\n        if p.path=="/export.csv":
             con=db(); rows=con.execute("SELECT ts,name,ip,hash_gh,asic,vrm,power,online FROM samples ORDER BY ts DESC LIMIT 100000").fetchall();con.close()
             out=io.StringIO(); w=csv.writer(out);w.writerow(["timestamp","miner","ip","hashrate_GH_s","ASIC_C","VRM_C","power_W","online"]);w.writerows(rows)
             return self.send(200,out.getvalue(),"text/csv; charset=utf-8")
@@ -114,7 +114,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             n=int(self.headers.get("Content-Length","0")); data=json.loads(self.rfile.read(n))
             c=load_cfg()
-            for k in ["poll_seconds","retention_days","power_price_pln_kwh","alert_hash_drop_pct","alert_asic_c","alert_vrm_c","telegram_chat_id","miners"]:
+            for k in ["poll_seconds","retention_days","power_price_pln_kwh","alert_hash_drop_pct","alert_asic_c","alert_vrm_c","esp32_ip","telegram_chat_id","miners"]:
                 if k in data: c[k]=data[k]
             if data.get("telegram_bot_token") not in (None,"","configured"): c["telegram_bot_token"]=data["telegram_bot_token"]
             save_cfg(c); return self.send(200,{"ok":True})
