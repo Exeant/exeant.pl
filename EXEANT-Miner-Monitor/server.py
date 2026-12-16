@@ -43,8 +43,13 @@ def axeos(ip):
         return None
     return {"hash_gh":num("hashRate_10m","hashRate") or 0,"asic":num("temp"),"vrm":num("vrTemp"),"power":num("power")}
 def telegram(msg,c):
+    global last_alert
     token=c.get("telegram_bot_token",""); chat=c.get("telegram_chat_id","")
     if not token or not chat: return
+    key=msg.split(":")[0]+":"+msg.split(":")[1].split()[0] if ":" in msg else msg[:40]
+    now=int(time.time())
+    if now-last_alert.get(key,0)<900: return
+    last_alert[key]=now
     try:
         body=json.dumps({"chat_id":chat,"text":"EXEANT MINER MONITOR\n"+msg}).encode()
         req=urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage",data=body,headers={"Content-Type":"application/json"})
@@ -91,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             with lock: items=list(latest.values())
             online=sum(x["online"] for x in items); h=sum(x["hash_gh"] for x in items if x["online"])/1000
             power=sum(x["power"] or 0 for x in items if x["online"])
-            return self.send(200,{"miners":items,"online":online,"total":len(items),"hash_th":h,"power_w":power,"eff_j_th":(power/h if h else None),"energy_kwh_day":power*24/1000})
+            return self.send(200,{"miners":items,"online":online,"total":len(items),"hash_th":h,"power_w":power,"eff_j_th":(power/h if h else None),"energy_kwh_day":power*24/1000,"energy_cost_pln_day":power*24/1000*float(load_cfg().get("power_price_pln_kwh",1.15))})
         if p.path=="/api/history":
             hours=min(168,max(1,int(parse_qs(p.query).get("hours",["24"])[0])))
             con=db(); data=con.execute("SELECT ts,name,hash_gh,asic,vrm,power,online FROM samples WHERE ts>? ORDER BY ts",(int(time.time())-hours*3600,)).fetchall();con.close()
